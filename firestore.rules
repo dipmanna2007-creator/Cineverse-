@@ -1,0 +1,135 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email == 'dipmanna2007@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidMovie(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 2000 &&
+             data.category in ['Movie', 'Web Series'] &&
+             data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 60 &&
+             data.releaseYear is int && data.releaseYear >= 1900 && data.releaseYear <= 2100 &&
+             data.duration is string && data.duration.size() <= 40 &&
+             (data.rating is float || data.rating is int) && data.rating >= 0.0 && data.rating <= 10.0 &&
+             data.featured is bool &&
+             data.thumbnailUrl is string && data.thumbnailUrl.size() <= 250000 &&
+             data.videoUrl is string && data.videoUrl.size() >= 1 && data.videoUrl.size() <= 2000 &&
+             data.downloadUrl is string && data.downloadUrl.size() <= 2000 &&
+             data.uploadedByUid is string && data.uploadedByUid.size() >= 1 && data.uploadedByUid.size() <= 128;
+    }
+
+    function isValidWatchlistEntry(data, movieId) {
+      return data.movieId is string &&
+             data.movieId == movieId &&
+             isValidId(data.movieId);
+    }
+
+    function isValidAppRelease(data) {
+      return data.apkUrl is string && data.apkUrl.size() <= 2000 &&
+             data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 32 &&
+             data.releaseNotes is string && data.releaseNotes.size() <= 500 &&
+             data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128;
+    }
+
+    match /movies/{movieId} {
+      allow get: if isSignedIn() && isValidId(movieId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(movieId) &&
+                       isValidMovie(incoming()) &&
+                       incoming().uploadedByUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'title', 'description', 'category', 'genre', 'releaseYear',
+                         'duration', 'rating', 'featured', 'thumbnailUrl', 'videoUrl',
+                         'downloadUrl', 'uploadedByUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title', 'description', 'category', 'genre', 'releaseYear',
+                         'duration', 'rating', 'featured', 'thumbnailUrl', 'videoUrl',
+                         'downloadUrl', 'uploadedByUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isAdmin() &&
+                       isValidId(movieId) &&
+                       isValidMovie(incoming()) &&
+                       incoming().uploadedByUid == existing().uploadedByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'description', 'category', 'genre', 'releaseYear',
+                         'duration', 'rating', 'featured', 'thumbnailUrl', 'videoUrl',
+                         'downloadUrl', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(movieId);
+    }
+
+    match /users/{userId}/watchlist/{movieId} {
+      allow get: if isOwner(userId) && isValidId(movieId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(movieId) &&
+                       isValidWatchlistEntry(incoming(), movieId) &&
+                       incoming().keys().hasAll(['movieId', 'addedAt']) &&
+                       incoming().keys().hasOnly(['movieId', 'addedAt']) &&
+                       incoming().addedAt is timestamp &&
+                       incoming().addedAt <= request.time &&
+                       exists(/databases/$(database)/documents/movies/$(movieId));
+
+      allow update: if false;
+
+      allow delete: if isOwner(userId) && isValidId(movieId);
+    }
+
+    match /app_config/{docId} {
+      allow get: if isSignedIn() && docId == 'release';
+      allow list: if false;
+
+      allow create, update: if isAdmin() &&
+                               docId == 'release' &&
+                               isValidAppRelease(incoming()) &&
+                               incoming().updatedByUid == request.auth.uid &&
+                               incoming().keys().hasAll(['apkUrl', 'versionName', 'releaseNotes', 'updatedByUid', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['apkUrl', 'versionName', 'releaseNotes', 'updatedByUid', 'updatedAt']) &&
+                               incoming().updatedAt is timestamp &&
+                               incoming().updatedAt <= request.time;
+
+      allow delete: if false;
+    }
+  }
+}

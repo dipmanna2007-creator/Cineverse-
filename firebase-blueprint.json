@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "Movie": {
+      "title": "Movie",
+      "description": "A movie or web series title published by the CineVerse administrator for real-time cross-device streaming.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Title of the movie or web series (1-120 characters)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Synopsis or plot summary (up to 2000 characters)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Movie", "Web Series"],
+          "description": "Content format classification."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Genre tag such as Action, Sci-Fi, Drama, Thriller."
+        },
+        "releaseYear": {
+          "type": "integer",
+          "description": "Release year (1900-2100)."
+        },
+        "duration": {
+          "type": "string",
+          "description": "Runtime or episode count label (e.g., 2h 15m or 2 Seasons)."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Editable custom rating score from 0.0 to 10.0."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether this title is highlighted in the Home Hero Banner."
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Poster/thumbnail image URL or compressed JPEG data URI."
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "Direct .mp4 stream URL or YouTube watch/share URL."
+        },
+        "downloadUrl": {
+          "type": "string",
+          "description": "Optional custom download URL; falls back to .mp4 videoUrl when empty."
+        },
+        "uploadedByUid": {
+          "type": "string",
+          "description": "Firebase UID of the admin who created the record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "genre",
+        "releaseYear",
+        "duration",
+        "rating",
+        "featured",
+        "thumbnailUrl",
+        "videoUrl",
+        "downloadUrl",
+        "uploadedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchlistEntry": {
+      "title": "WatchlistEntry",
+      "description": "A user's saved title in their personal My List watchlist.",
+      "type": "object",
+      "properties": {
+        "movieId": {
+          "type": "string",
+          "description": "Document ID of the saved Movie."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added to My List (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["movieId", "addedAt"]
+    },
+    "AppReleaseConfig": {
+      "title": "AppReleaseConfig",
+      "description": "Official CineVerse APK download link and version metadata managed by the admin.",
+      "type": "object",
+      "properties": {
+        "apkUrl": {
+          "type": "string",
+          "description": "Direct .apk download URL or release page URL (up to 2000 characters)."
+        },
+        "versionName": {
+          "type": "string",
+          "description": "Release version label such as 1.0.0."
+        },
+        "releaseNotes": {
+          "type": "string",
+          "description": "Optional short release notes (up to 500 characters)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Firebase UID of the admin who updated the APK config."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["apkUrl", "versionName", "releaseNotes", "updatedByUid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/movies/{movieId}": {
+      "schema": { "$ref": "#/entities/Movie" },
+      "description": "Global streaming catalog readable by authenticated viewers and writable exclusively by dipmanna2007@gmail.com."
+    },
+    "/users/{userId}/watchlist/{movieId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "Per-user private My List entries strictly scoped to the authenticated owner."
+    },
+    "/app_config/{docId}": {
+      "schema": { "$ref": "#/entities/AppReleaseConfig" },
+      "description": "App-wide APK release download metadata readable by signed-in users and writable only by admin."
+    }
+  }
+}

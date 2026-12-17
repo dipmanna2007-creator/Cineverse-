@@ -1,0 +1,6 @@
+{
+  "name": "CineVerse",
+  "description": "Dark-themed movie and web series streaming app with real-time cloud sync, watchlist, and admin catalog management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
